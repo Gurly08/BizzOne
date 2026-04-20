@@ -14,31 +14,28 @@ class AppDrawer extends StatelessWidget {
     final authState = Provider.of<AuthState>(context);
 
     return Drawer(
-      child: Column(
-        children: [
-          // Gunakan Consumer untuk auto update ketika authState berubah
-          Consumer<AuthState>(
-            builder: (context, authState, child) {
-              return UserAccountsDrawerHeader(
-                accountName: Text(authState.currentUser?.username ?? 'User'),
-                accountEmail: Text(authState.currentUser?.email ?? ''),
-                currentAccountPicture: GestureDetector(
-                  onTap:
-                      () => _showProfileImageDialog(
-                        context,
-                        authState.currentUser!,
-                      ),
-                  child: CircleAvatar(
-                    backgroundColor: Colors.white,
-                    backgroundImage:
-                        authState.currentUser?.profileImagePath != null
-                            ? FileImage(
-                              File(authState.currentUser!.profileImagePath!),
-                            )
-                            : null,
-                    child:
-                        authState.currentUser?.profileImagePath == null
-                            ? Text(
+      child: SafeArea(
+        child: Column(
+          children: [
+            // Header user
+            Consumer<AuthState>(
+              builder: (context, authState, child) {
+                return UserAccountsDrawerHeader(
+                  accountName: Text(authState.currentUser?.username ?? 'User'),
+                  accountEmail: Text(authState.currentUser?.email ?? ''),
+                  currentAccountPicture: GestureDetector(
+                    onTap: () =>
+                        _showProfileImageDialog(context, authState.currentUser!),
+                    child: CircleAvatar(
+                      backgroundColor: Colors.white,
+                      backgroundImage:
+                          authState.currentUser?.profileImagePath != null
+                              ? FileImage(
+                                  File(authState.currentUser!.profileImagePath!),
+                                )
+                              : null,
+                      child: authState.currentUser?.profileImagePath == null
+                          ? Text(
                               Helpers.getInitials(
                                 authState.currentUser?.username ?? 'U',
                               ),
@@ -47,143 +44,156 @@ class AppDrawer extends StatelessWidget {
                                 fontWeight: FontWeight.bold,
                               ),
                             )
-                            : null,
+                          : null,
+                    ),
                   ),
-                ),
-              );
-            },
-          ),
+                );
+              },
+            ),
 
-          // Menu Items
-          _buildMenuItems(context, authState),
-        ],
-      ),
-    );
-  }
+            // List menu (dibuat scrollable)
+            Expanded(
+              child: ListView(
+                padding: EdgeInsets.zero,
+                children: [
+                  ListTile(
+                    leading: const Icon(Icons.person),
+                    title: const Text('Profil & Absensi'),
+                    onTap: () {
+                      Navigator.pop(context);
+                      Navigator.pushNamed(context, '/profile');
+                    },
+                  ),
+                  ListTile(
+                    leading: const Icon(Icons.calendar_today),
+                    title: const Text('Riwayat Absensi Saya'),
+                    onTap: () {
+                      Navigator.pop(context);
+                      Navigator.pushNamed(context, '/attendance');
+                    },
+                  ),
+                  ListTile(
+                    leading: const Icon(Icons.point_of_sale),
+                    title: const Text('Kasir'),
+                    onTap: () => Navigator.pushReplacementNamed(context, '/kasir'),
+                  ),
+                  ListTile(
+                    leading: const Icon(Icons.receipt_long),
+                    title: const Text('Log Selling'),
+                    onTap: () => Navigator.pushReplacementNamed(context, '/log'),
+                  ),
 
-  // Di dalam _buildMenuItems method, tambahkan setelah menu lainnya:
-  Widget _buildMenuItems(BuildContext context, AuthState authState) {
-    return Expanded(
-      child: Column(
-        children: [
-          // Navigation Items
-          ListTile(
-            leading: const Icon(Icons.person),
-            title: const Text('Profil & Absensi'),
-            onTap: () {
-              Navigator.pop(context);
-              Navigator.pushNamed(context, '/profile');
-            },
-          ),
-          ListTile(
-            leading: const Icon(Icons.calendar_today),
-            title: const Text('Riwayat Absensi Saya'),
-            onTap: () {
-              Navigator.pop(context);
-              Navigator.pushNamed(context, '/attendance');
-            },
-          ),
+                  // Menu admin
+                  if (authState.currentUser?.email == 'admin@example.com') ...[
+                    const Divider(),
+                    const ListTile(
+                      title: Text(
+                        'Admin Menu',
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          color: Colors.blue,
+                        ),
+                      ),
+                    ),
+                    ListTile(
+                      leading: const Icon(Icons.people, color: Colors.blue),
+                      title: const Text('Manajemen User'),
+                      onTap: () {
+                        Navigator.pop(context);
+                        Navigator.pushNamed(context, '/user-management');
+                      },
+                    ),
+                    ListTile(
+                      leading: const Icon(Icons.calendar_view_day,
+                          color: Colors.blue),
+                      title: const Text('Absensi Semua User'),
+                      onTap: () {
+                        Navigator.pop(context);
+                        Navigator.pushNamed(context, '/admin-attendance');
+                      },
+                    ),
+                    ListTile(
+                      leading: const Icon(Icons.stacked_bar_chart_rounded, color: Colors.blue),
+                      title: const Text('Dashboard'),
+                      onTap: () =>
+                          Navigator.pushReplacementNamed(context, '/dashboard'),
+                    ),
+                    ListTile(
+                      leading:
+                          const Icon(Icons.warehouse_outlined, color: Colors.blue),
+                      title: const Text('Gudang'),
+                      onTap: () =>
+                          Navigator.pushReplacementNamed(context, '/gudang'),
+                    ),
+                    ListTile(
+                      leading:
+                          const Icon(Icons.category_outlined, color: Colors.blue),
+                      title: const Text('Category'),
+                      onTap: () =>
+                          Navigator.pushReplacementNamed(context, '/category'),
+                    ),
+                  ],
 
-          // Admin Only Menu
-          if (authState.currentUser?.email == 'admin@example.com') ...[
-            // Ganti dengan logic admin yang sesuai
-            const Divider(),
-            const ListTile(
-              title: Text(
-                'Admin Menu',
-                style: TextStyle(
-                  fontWeight: FontWeight.bold,
-                  color: Colors.blue,
-                ),
+                  const Divider(),
+
+                  // Logout
+                  ListTile(
+                    leading: const Icon(Icons.logout, color: Colors.red),
+                    title:
+                        const Text('Logout', style: TextStyle(color: Colors.red)),
+                    onTap: () {
+                      _showLogoutConfirmationDialog(context, authState);
+                    },
+                  ),
+                ],
               ),
-            ),
-            ListTile(
-              leading: const Icon(Icons.people, color: Colors.blue),
-              title: const Text('Manajemen User'),
-              onTap: () {
-                Navigator.pop(context);
-                Navigator.pushNamed(context, '/user-management');
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.calendar_view_day, color: Colors.blue),
-              title: const Text('Absensi Semua User'),
-              onTap: () {
-                Navigator.pop(context);
-                Navigator.pushNamed(context, '/admin-attendance');
-              },
             ),
           ],
+        ),
+      ),
+    );
+  }
 
-          const Divider(),
-
-          // Logout button di bagian bawah
-          const Spacer(),
-          ListTile(
-            leading: const Icon(Icons.logout, color: Colors.red),
-            title: const Text('Logout', style: TextStyle(color: Colors.red)),
-            onTap: () {
-              _showLogoutConfirmationDialog(context, authState);
+  void _showLogoutConfirmationDialog(
+      BuildContext context, AuthState authState) {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text(
+          'Logout',
+          style: TextStyle(fontWeight: FontWeight.bold, color: Colors.red),
+        ),
+        content: const Text(
+          'Are you sure you want to logout?',
+          style: TextStyle(fontSize: 16),
+        ),
+        icon: const Icon(Icons.logout, color: Colors.red, size: 40),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Cancel', style: TextStyle(color: Colors.grey)),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              Navigator.pop(context);
+              _performLogout(context, authState);
             },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.red,
+              foregroundColor: Colors.white,
+            ),
+            child: const Text('Logout'),
           ),
         ],
       ),
     );
   }
 
-  // Method untuk menampilkan dialog konfirmasi logout
-  void _showLogoutConfirmationDialog(
-    BuildContext context,
-    AuthState authState,
-  ) {
-    showDialog(
-      context: context,
-      builder:
-          (context) => AlertDialog(
-            title: const Text(
-              'Logout',
-              style: TextStyle(fontWeight: FontWeight.bold, color: Colors.red),
-            ),
-            content: const Text(
-              'Are you sure you want to logout?',
-              style: TextStyle(fontSize: 16),
-            ),
-            icon: const Icon(Icons.logout, color: Colors.red, size: 40),
-            actions: [
-              // Cancel button
-              TextButton(
-                onPressed: () {
-                  Navigator.pop(context); // Tutup dialog
-                },
-                child: const Text(
-                  'Cancel',
-                  style: TextStyle(color: Colors.grey),
-                ),
-              ),
-              // Logout button
-              ElevatedButton(
-                onPressed: () {
-                  Navigator.pop(context); // Tutup dialog
-                  _performLogout(context, authState);
-                },
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.red,
-                  foregroundColor: Colors.white,
-                ),
-                child: const Text('Logout'),
-              ),
-            ],
-          ),
-    );
-  }
-
-  // Method untuk melakukan logout
   void _performLogout(BuildContext context, AuthState authState) {
-    Navigator.pop(context); // Close drawer
+    Navigator.pop(context);
     authState.logout();
     Navigator.pushReplacementNamed(context, '/login');
 
-    // Tampilkan snackbar konfirmasi
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
         content: Text('You have been logged out successfully'),
@@ -201,7 +211,6 @@ class AppDrawer extends StatelessWidget {
   }
 }
 
-// StatefulWidget untuk dialog profile image di drawer
 class _ProfileImageDialog extends StatefulWidget {
   final User user;
 
@@ -220,24 +229,14 @@ class _ProfileImageDialogState extends State<_ProfileImageDialog> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(
-              'Profile Picture',
-              style: Theme.of(context).textTheme.headlineSmall,
-            ),
+            Text('Profile Picture', style: Theme.of(context).textTheme.headlineSmall),
             const SizedBox(height: 16),
             ProfileImagePicker(
               currentImagePath: widget.user.profileImagePath,
               userId: widget.user.id,
               onImageSelected: (imagePath) async {
-                final authState = Provider.of<AuthState>(
-                  context,
-                  listen: false,
-                );
-
-                // Update current user profile image
-                final updatedUser = widget.user.copyWith(
-                  profileImagePath: imagePath,
-                );
+                final authState = Provider.of<AuthState>(context, listen: false);
+                final updatedUser = widget.user.copyWith(profileImagePath: imagePath);
                 authState.updateCurrentUser(updatedUser);
 
                 if (mounted) {
